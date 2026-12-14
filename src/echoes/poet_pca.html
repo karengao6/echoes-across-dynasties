@@ -7,6 +7,7 @@
   body { font: 1rem/1.5 system-ui, sans-serif; color: #242b32; margin: 0; }
   main { max-width: 70rem; padding: 2rem 1rem; margin: auto; }
   h1 { margin: 0; }
+  .welcome { font-size: 1.1rem; }
   .controls { display: flex; flex-wrap: wrap; gap: 1rem; }
   select { font: inherit; padding: .3rem 1.7rem .3rem .5rem; appearance: none;
     border: 1px solid #64707a; border-radius: .25rem;
@@ -55,23 +56,24 @@
 <main>
   <nav aria-label="Project pages"><a href="data-cleaning.html">Data and methods</a></nav>
   <h1>Poet style</h1>
-  <p>Each point is one poet, placed by principal component analysis (PCA) of a
-    profile built from 100 of their poems. Points close together are similar on the
-    two axes shown, not necessarily on the others.</p>
-  <p id="view-description"></p>
+  <p class="welcome">Thanks for checking out my website! I attempt to use data visualizations
+    and close reading to investigate how poets across the Tang and Song dynasties use images
+    in similar/different ways. I hope you enjoy exploring the site!</p>
+  <p>Each point on the PCA plot represents a poet, and each poet was scored using 100 of
+    their poems. For more details, please see the
+    <a href="data-cleaning.html">Data and methods</a> page.</p>
   <div class="controls">
     <label>View <select id="representation">
       <option value="structure">Verse structure</option>
       <option value="characters">Character use</option>
     </select></label>
-    <label>PCA weighting <select id="weighting" aria-describedby="fit-description">
+    <label>PCA weighting <select id="weighting">
       <option value="equal">Equal weight per poet</option>
       <option value="balanced">Equal weight per dynasty</option>
     </select></label>
     <label>Horizontal axis <select id="horizontal"></select></label>
     <label>Vertical axis <select id="vertical"></select></label>
   </div>
-  <p id="fit-description"></p>
   <p class="legend">
     <span><span class="tang" aria-hidden="true">●</span> <span id="tang-legend">Tang collection</span></span>
     <span><span class="song" aria-hidden="true">■</span> <span id="song-legend">Song collection</span></span>
@@ -122,18 +124,6 @@
       listed here.</p>
     <div id="loading-tables" class="loadings"></div>
   </section>
-  <details>
-    <summary>How the axes are built</summary>
-    <div id="structure-method">
-      <p>Each poem is split into verse lines at punctuation. The seven measures below
-        are computed for each poet, standardized, and combined by PCA. The percentage
-        in each axis label is the share of variation that component explains.</p>
-      <ul id="features"></ul>
-    </div>
-    <p id="character-method" hidden></p>
-    <p>Full definitions and data cleaning are on the
-      <a href="data-cleaning.html">Data and methods</a> page.</p>
-  </details>
   <noscript>Enable JavaScript to switch axes and inspect poets.</noscript>
 </main>
 <script type="application/json" id="pca-data"><!-- PCA_DATA --></script>
@@ -141,7 +131,6 @@
   const { poets, fits } = JSON.parse(document.querySelector('#pca-data').textContent);
   const representation = document.querySelector('#representation');
   const weighting = document.querySelector('#weighting');
-  const fitDescription = document.querySelector('#fit-description');
   const poetSearch = document.querySelector('#poet-search');
   const poetResults = document.querySelector('#poet-results');
   const noMatches = document.querySelector('#no-matches');
@@ -152,9 +141,6 @@
     (a, b) => a.poet.author.localeCompare(b.poet.author, 'zh-Hant'),
   );
   const currentView = () => fits[weighting.value][representation.value];
-  const viewDescription = document.querySelector('#view-description');
-  const structureMethod = document.querySelector('#structure-method');
-  const characterMethod = document.querySelector('#character-method');
   const loadingSection = document.querySelector('#character-loadings');
   const loadingTables = document.querySelector('#loading-tables');
   const horizontal = document.querySelector('#horizontal');
@@ -309,35 +295,10 @@
     });
   }
 
-  for (const item of fits.equal.structure.features) {
-    const li = document.createElement('li');
-    li.textContent = item;
-    document.querySelector('#features').append(li);
-  }
-  const characterView = fits.equal.characters;
-  characterMethod.textContent = `Uses the ${characterView.vocabularySize.toLocaleString()} Han characters `
-    + `that appear in at least ${characterView.minimumPoets} eligible poets’ poems. Each count is `
-    + 'divided by all Han characters in the poet’s poems and given per 1,000. Rates are centered '
-    + 'but not rescaled, so characters whose rates differ most between poets, usually common ones, '
-    + 'shape the axes most. Character order is ignored, and a shared character can reflect subject '
-    + 'matter as much as style.';
 
   function resetAxes() {
     const view = currentView();
-    const tangCount = poets.filter(poet => poet.dynasty === 'tang').length;
-    const songCount = poets.length - tangCount;
-    const influence = weighting.value === 'balanced'
-      ? 'Tang and Song each carry half the total weight, whatever their number of poets.'
-      : 'Each poet counts equally, so the collection with more eligible poets has more influence.';
-    fitDescription.textContent = `The axes are fitted on all ${tangCount} Tang and ${songCount} Song poets `
-      + `with at least ${poets[0].poemCount} poems. ` + influence
-      + ' Showing or hiding poets does not change the axes.';
     const isCharacters = representation.value === 'characters';
-    viewDescription.textContent = isCharacters
-      ? 'Character use compares how often each poet uses individual Han characters.'
-      : 'Verse structure compares line length, poem length, and repetition within poems.';
-    structureMethod.hidden = isCharacters;
-    characterMethod.hidden = !isCharacters;
     loadingSection.hidden = !isCharacters || Boolean(view.unavailable);
     for (const select of [horizontal, vertical]) {
       select.replaceChildren();

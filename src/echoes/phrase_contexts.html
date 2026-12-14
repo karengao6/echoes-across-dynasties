@@ -38,9 +38,17 @@
     <a href="poet-style.html">Poet style</a> · <a href="data-cleaning.html">Data and methods</a>
   </nav>
   <h1>Phrase contexts</h1>
-  <p>Search for a character or phrase in the poems of the Poet style starting sample.
-    Poets are linked when the wording around the phrase is similar. Select a link or a
-    poet to read the passages.</p>
+  <p>Search for a character or phrase, and the resulting graph will show edges between
+    poets when the context around your query phrase is similar. You can click on the link
+    or a poet to see the poem excerpts. Each poet displays links to a max of 3 poets so that the graph
+    can stay more readable, and a poet only appears if they have at least 5 poems that
+    contain your query phrase.</p>
+  <h2>How similarity is calculated</h2>
+  <p>I define the context of the phrase as the line it was found in as well as the
+    lines right before and after it if they exist. Then I mask the phrase and weight
+    the surrounding context 1, 2, and 3-grams using TF-IDF. Then the contexts are
+    averaged for each poem and each poem is weighted equally for each poet. Every
+    qualifying poet pair gets a score based on their cosine similarity.</p>
   <form>
     <label>Character or phrase <input name="q" lang="zh" placeholder="秋風 / 秋风" required></label>
     <label>Corpus <select name="scope">
@@ -53,8 +61,6 @@
     </select></label>
     <button type="submit">Search</button>
   </form>
-  <p>The corpus is in traditional characters. Simplified input is converted unless
-    you choose exact spelling.</p>
   <p id="examples">Try
     <button type="button" lang="zh-Hant">春風</button> spring wind,
     <button type="button" lang="zh-Hant">明月</button> bright moon, or
@@ -70,19 +76,12 @@
         <svg id="graph" viewBox="0 0 640 590" role="group" aria-label="Poet similarity network"></svg>
         <label>Compare a linked pair <select id="pair"></select></label>
         <p id="score-summary"></p>
-        <p>Each poet keeps links to the three poets it scores highest with, so some poets
-        have more than three links. Thicker lines mean higher scores. Position on the
-        circle has no meaning.</p>
-        <p>Scores run from 0 (no shared wording around the phrase) to 1 (identical).
-        Typical values differ from phrase to phrase, so compare a score with others from
-        the same search. A high score means similar words nearby. Whether the image does
-        the same work in both poems can only be judged by reading them.</p>
       </section>
       <section class="panel" id="details" aria-label="Selected passages" aria-live="polite"></section>
     </div>
-    <h2>Coverage by poet</h2>
-    <p>Every poet in the sample is listed, including those left out of the graph.
-    Select a name to read the first matching passage from up to five poems.</p>
+    <h2>Matching poets</h2>
+    <p>Click on the poet name to read their matching poems. Note that potentially not all
+      these poets were qualified to be in the graph.</p>
     <div class="scroll">
       <table>
         <thead><tr><th scope="col">Poet</th><th scope="col">Collection</th>
@@ -92,25 +91,6 @@
         <tbody id="coverage"></tbody>
       </table>
     </div>
-    <details>
-      <summary>How similarity is calculated</summary>
-      <ol>
-        <li>Matches are exact and found within single verse lines (split at punctuation),
-          so a phrase broken across two lines is missed.</li>
-        <li>A context is the matching line plus the lines before and after it. An identical
-          context is counted once per poem.</li>
-        <li>The phrase itself is removed. The single characters and two- and three-character
-          sequences around it are weighted by TF-IDF, so wording common to most contexts in
-          the search counts for less.</li>
-        <li>Contexts are averaged within each poem, and each matching poem counts equally
-          toward its poet’s profile.</li>
-        <li>Each pair of poets is scored by the cosine similarity of their profiles. A poet
-          needs at least five matching poems to be scored.</li>
-        <li>With “Simplified and traditional”, OpenCC adds the standard conversions of the
-          query. The spellings searched are listed above the results. Use exact spelling if
-          a conversion looks wrong.</li>
-      </ol>
-    </details>
   </div>
 </main>
 <script>
