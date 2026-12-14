@@ -11,11 +11,11 @@ from urllib.parse import parse_qs, urlsplit
 
 from .contexts import phrase_graph
 
-
 PAGE_LABELS = {
     "/poet-style.html": "Poet style",
     "/phrase-contexts.html": "Phrase contexts",
     "/data-cleaning.html": "Data and methods",
+    "/essay.html": "Essay",
 }
 
 
@@ -54,6 +54,7 @@ def serve(db, sample, output, port):
     documents["/phrase-contexts.html"] = resources.joinpath(
         "phrase_contexts.html"
     ).read_text(encoding="utf-8")
+    documents["/essay.html"] = resources.joinpath("essay.html").read_text(encoding="utf-8")
     pages = {path: app_page(document, path) for path, document in documents.items()}
     pages["/"] = pages["/poet-style.html"]
     stylesheet = resources.joinpath("app.css").read_text(encoding="utf-8")
@@ -73,6 +74,18 @@ def serve(db, sample, output, port):
                 self.reply(200, "text/html", pages[url.path])
             elif url.path == "/app.css":
                 self.reply(200, "text/css", stylesheet)
+            elif url.path.startswith("/images/") and url.path.endswith(".png"):
+                name = url.path.removeprefix("/images/")
+                image = resources.joinpath("images", name)
+                if "/" in name or name.startswith(".") or not image.is_file():
+                    self.send_error(404)
+                    return
+                payload = image.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
             elif url.path == "/api/phrase":
                 query = parse_qs(url.query)
                 try:

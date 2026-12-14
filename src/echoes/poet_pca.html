@@ -55,6 +55,9 @@
 <main>
   <nav aria-label="Project pages"><a href="data-cleaning.html">Data and methods</a></nav>
   <h1>Poet style</h1>
+  <p>Each point is one poet, placed by principal component analysis (PCA) of a
+    profile built from 100 of their poems. Points close together are similar on the
+    two axes shown, not necessarily on the others.</p>
   <p id="view-description"></p>
   <div class="controls">
     <label>View <select id="representation">
@@ -78,6 +81,7 @@
     <button type="button" id="zoom-in" aria-controls="plot">Zoom in</button>
     <button type="button" id="zoom-reset" aria-controls="plot">Reset zoom</button>
     <output id="zoom-level" aria-label="Zoom level">100%</output>
+    <span>Scroll or pinch to zoom. Drag to pan.</span>
   </div>
   <div class="plot-layout">
     <div>
@@ -87,15 +91,15 @@
       <p id="detail" aria-live="polite"></p>
     </div>
     <aside class="poet-roster" aria-labelledby="roster-heading">
-      <h2 id="roster-heading">Poets compared</h2>
+      <h2 id="roster-heading">Poets shown</h2>
       <div class="poet-picker">
         <label for="poet-search">Search poets</label>
-        <input id="poet-search" type="search" autocomplete="off">
+        <input id="poet-search" type="search" autocomplete="off" lang="zh" placeholder="陆游 / 陸游">
         <p id="no-matches" hidden>No matching poets.</p>
         <div id="poet-results" role="group" aria-label="Matching poets"></div>
         <div class="picker-actions">
-          <button type="button" id="clear-poets">Clear selection</button>
-          <button type="button" id="restore-poets">Restore sample</button>
+          <button type="button" id="clear-poets">Clear all</button>
+          <button type="button" id="restore-poets">Reset to starting sample</button>
         </div>
       </div>
       <div class="roster-groups">
@@ -112,19 +116,23 @@
   </div>
   <section id="character-loadings" aria-labelledby="loadings-heading" hidden>
     <h2 id="loadings-heading">Characters with the largest weights</h2>
-    <p>Positive weights pull scores higher when a character is used more often than
-      the cohort average. Negative weights pull scores lower. A poet’s score combines
-      all character weights.</p>
+    <p>A poet who uses a positive-weight character more often than average moves
+      toward the positive end of that axis. Negative-weight characters pull the other
+      way. A poet’s score adds up every character in the vocabulary, not only those
+      listed here.</p>
     <div id="loading-tables" class="loadings"></div>
   </section>
   <details>
-    <summary>Features and method</summary>
+    <summary>How the axes are built</summary>
     <div id="structure-method">
-      <p>PCA uses standardized poet-level summaries of Han verse lines. Each axis
-        shows its share of the variation in those summaries.</p>
+      <p>Each poem is split into verse lines at punctuation. The seven measures below
+        are computed for each poet, standardized, and combined by PCA. The percentage
+        in each axis label is the share of variation that component explains.</p>
       <ul id="features"></ul>
     </div>
     <p id="character-method" hidden></p>
+    <p>Full definitions and data cleaning are on the
+      <a href="data-cleaning.html">Data and methods</a> page.</p>
   </details>
   <noscript>Enable JavaScript to switch axes and inspect poets.</noscript>
 </main>
@@ -307,25 +315,27 @@
     document.querySelector('#features').append(li);
   }
   const characterView = fits.equal.characters;
-  characterMethod.textContent = `Uses ${characterView.vocabularySize.toLocaleString()} Han characters `
-    + `found in at least ${characterView.minimumPoets} eligible poets. Counts are divided by all `
-    + 'Han characters in each poet’s sample and expressed per 1,000. PCA centers each character’s '
-    + 'frequency across poets and keeps the original frequency scale. Shared characters can reflect '
-    + 'diction or subject matter. This view measures individual characters and ignores their order.';
+  characterMethod.textContent = `Uses the ${characterView.vocabularySize.toLocaleString()} Han characters `
+    + `that appear in at least ${characterView.minimumPoets} eligible poets’ poems. Each count is `
+    + 'divided by all Han characters in the poet’s poems and given per 1,000. Rates are centered '
+    + 'but not rescaled, so characters whose rates differ most between poets, usually common ones, '
+    + 'shape the axes most. Character order is ignored, and a shared character can reflect subject '
+    + 'matter as much as style.';
 
   function resetAxes() {
     const view = currentView();
     const tangCount = poets.filter(poet => poet.dynasty === 'tang').length;
     const songCount = poets.length - tangCount;
     const influence = weighting.value === 'balanced'
-      ? 'Tang and Song each contribute half the total weight.'
-      : 'Each poet contributes the same weight.';
-    fitDescription.textContent = `Axes fitted using all ${tangCount} eligible Tang and ${songCount} eligible Song poets. `
-      + influence + ' Changing the selection keeps the axes fixed.';
+      ? 'Tang and Song each carry half the total weight, whatever their number of poets.'
+      : 'Each poet counts equally, so the collection with more eligible poets has more influence.';
+    fitDescription.textContent = `The axes are fitted on all ${tangCount} Tang and ${songCount} Song poets `
+      + `with at least ${poets[0].poemCount} poems. ` + influence
+      + ' Showing or hiding poets does not change the axes.';
     const isCharacters = representation.value === 'characters';
     viewDescription.textContent = isCharacters
-      ? 'Each point is a poet. Nearby points use individual Han characters at similar rates along the selected components.'
-      : 'Each point is a poet. Nearby points have similar verse structure along the selected components.';
+      ? 'Character use compares how often each poet uses individual Han characters.'
+      : 'Verse structure compares line length, poem length, and repetition within poems.';
     structureMethod.hidden = isCharacters;
     characterMethod.hidden = !isCharacters;
     loadingSection.hidden = !isCharacters || Boolean(view.unavailable);
@@ -386,8 +396,8 @@
     plot.setAttribute('aria-label', `${representation.selectedOptions[0].textContent} PCA, `
       + `${axisName(xAxis)} vs ${axisName(yAxis)}`);
     if (updateDetails) detail.textContent = selectedPoets.size
-      ? 'Focus or select a point to see the poet and their scores.'
-      : 'Search and select poets to display on the plot.';
+      ? 'Hover over or select a point to see the poet and their scores.'
+      : 'Search for poets and tick them to show them on the plot.';
     if (updateDetails && loadings) {
       showLoadings(xAxis, loadings[xAxis]);
       showLoadings(yAxis, loadings[yAxis]);

@@ -9,25 +9,23 @@ from urllib.parse import quote
 from .stylometry import FEATURES
 
 CLEANING_COUNTS = (
-    ("input_records", "Records read"),
-    ("invalid_record", "Non-object records excluded"),
-    ("invalid_schema", "Records with missing or invalid fields excluded"),
-    ("anonymous_author", "Anonymous attributions excluded"),
-    ("damage_marker", "Records with known damage markers excluded"),
-    ("no_han_text", "Records without Han text excluded"),
-    ("duplicate_records", "Redundant copies collapsed"),
-    ("conflicting_attribution_records", "Records with conflicting attributions excluded"),
-    ("retained_poems", "Distinct poems retained"),
+    ("invalid_schema", "Poems missing an author or text excluded"),
+    ("anonymous_author", "Poems with unknown author excluded"),
+    ("damage_marker", "Poems with unknown characters excluded"),
+    ("duplicate_records", "Duplicate poems removed"),
+    ("conflicting_attribution_records", "Poems with conflicting author attributions excluded"),
+    ("retained_poems", "Poems left in the end"),
 )
 
 FEATURE_REASONS = (
-    "Measures how much of the sample uses five-character lines, a common line length in shi.",
-    "Measures how much uses seven-character lines. The remainder uses other lengths.",
-    "Measures typical line length across the sample, including lines of other lengths.",
-    "Shows whether line lengths are consistent or varied, even when two poets have the same mean.",
-    "Captures typical poem size in lines, which can reflect the mix of forms in the sample.",
-    "Captures reuse of characters within a poem, including repeated words and motifs.",
-    "Captures whole-line reuse within a poem, including refrains and parallel repetitions.",
+    "Share of all lines with five characters, the line length of five-character shi.",
+    "Share of lines with seven characters. Lines of other lengths make up the rest.",
+    "Average number of characters per line.",
+    "How much line lengths vary. Separates poets who mix line lengths from those who keep to one.",
+    "Average poem length in lines. Short forms such as four-line quatrains lower it.",
+    "Share of characters in a poem that repeat an earlier character in the same poem "
+    "(1 − unique characters ÷ total characters).",
+    "The same measure for whole lines, which picks up refrains and repeated lines.",
 )
 
 
@@ -50,7 +48,7 @@ def render_methods(con, manifest, plot_name):
     eligibility = []
     for minimum in sorted({25, 50, 100, 200, cutoff}):
         counts = Counter(dynasty for dynasty, size in poem_counts if size >= minimum)
-        label = f"{minimum:,}" + (" (used in plot)" if minimum == cutoff else "")
+        label = f"{minimum:,}" + (" (used)" if minimum == cutoff else "")
         eligibility.append(
             f'<tr><th scope="row">{label}</th><td>{counts["tang"]:,}</td>'
             f'<td>{counts["song"]:,}</td><td>{sum(counts.values()):,}</td></tr>'
@@ -59,12 +57,15 @@ def render_methods(con, manifest, plot_name):
     sample = Counter(poet["dynasty"] for poet in manifest["poets"])
     counts = report["counts"]
     scheme = (
-        "This build reads the main Tang and Song shi JSON files directly inside the source "
-        "directory. For an upstream checkout, that directory is 全唐诗. The error and "
-        "strains subdirectories are outside the import."
+        'Poems come from the <a href="https://github.com/chinese-poetry/chinese-poetry">'
+        "chinese-poetry</a> dataset: the Tang and Song shi files (poet.tang.*.json and "
+        "poet.song.*.json) in its 全唐诗 folder. Ci, other collections, and the error and "
+        "strains subfolders are not included."
         if report.get("source_selection") == "main_shards" else
-        "This database predates the main-directory restriction. Its ingestion may have "
-        "included matching files in auxiliary directories."
+        'Poems come from the <a href="https://github.com/chinese-poetry/chinese-poetry">'
+        "chinese-poetry</a> dataset. This database was built before the importer was "
+        "limited to the main Tang and Song shi files, so it may include files from "
+        "subfolders."
     )
     template = files("echoes").joinpath("data_cleaning.html").read_text(encoding="utf-8")
     return template.format(

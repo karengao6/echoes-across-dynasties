@@ -38,12 +38,14 @@
     <a href="poet-style.html">Poet style</a> · <a href="data-cleaning.html">Data and methods</a>
   </nav>
   <h1>Phrase contexts</h1>
-  <p>Compare the wording around a phrase across poets in the Poet Style starting sample.</p>
+  <p>Search for a character or phrase in the poems of the Poet style starting sample.
+    Poets are linked when the wording around the phrase is similar. Select a link or a
+    poet to read the passages.</p>
   <form>
     <label>Character or phrase <input name="q" lang="zh" placeholder="秋風 / 秋风" required></label>
     <label>Corpus <select name="scope">
-      <option value="all">All cleaned poems by cohort poets</option>
-      <option value="sample">Poems in the Poet Style starting sample</option>
+      <option value="all">All cleaned poems by these poets</option>
+      <option value="sample">Only the poems used in Poet style</option>
     </select></label>
     <label>Spelling <select name="script">
       <option value="both">Simplified and traditional</option>
@@ -51,7 +53,9 @@
     </select></label>
     <button type="submit">Search</button>
   </form>
-  <p id="examples">Try an image with broad coverage in the full corpus:
+  <p>The corpus is in traditional characters. Simplified input is converted unless
+    you choose exact spelling.</p>
+  <p id="examples">Try
     <button type="button" lang="zh-Hant">春風</button> spring wind,
     <button type="button" lang="zh-Hant">明月</button> bright moon, or
     <button type="button" lang="zh-Hant">白雲</button> white clouds.
@@ -60,42 +64,52 @@
   <div id="results" hidden>
     <div class="layout">
       <section class="panel" aria-labelledby="graph-title">
-        <h2 id="graph-title">Context similarity</h2>
+        <h2 id="graph-title">Poets linked by context</h2>
         <div><span class="tang">● Tang collection</span> · <span class="song">● Song collection</span></div>
         <p id="edge-preview"></p>
         <svg id="graph" viewBox="0 0 640 590" role="group" aria-label="Poet similarity network"></svg>
         <label>Compare a linked pair <select id="pair"></select></label>
         <p id="score-summary"></p>
-        <p>A score near 0 means little overlap in the weighted characters and character
-        sequences around the phrase. A score of 1 means identical weighted profiles.
-        Read scores relative to other pairs in the same search. They measure wording;
-        deciding whether the imagery works similarly requires reading the passages.</p>
-        <p>Thicker edges indicate higher cosine similarity. Each poet contributes up to three
-        strongest positive links. Circular positions are for layout.</p>
+        <p>Each poet keeps links to the three poets it scores highest with, so some poets
+        have more than three links. Thicker lines mean higher scores. Position on the
+        circle has no meaning.</p>
+        <p>Scores run from 0 (no shared wording around the phrase) to 1 (identical).
+        Typical values differ from phrase to phrase, so compare a score with others from
+        the same search. A high score means similar words nearby. Whether the image does
+        the same work in both poems can only be judged by reading them.</p>
       </section>
       <section class="panel" id="details" aria-label="Selected passages" aria-live="polite"></section>
     </div>
-    <h2>Phrase coverage</h2>
-    <p>Select a poet to read example passages.</p>
+    <h2>Coverage by poet</h2>
+    <p>Every poet in the sample is listed, including those left out of the graph.
+    Select a name to read the first matching passage from up to five poems.</p>
     <div class="scroll">
       <table>
         <thead><tr><th scope="col">Poet</th><th scope="col">Collection</th>
           <th scope="col">Occurrences</th><th scope="col">Matching poems / total</th>
           <th scope="col">Han characters</th><th scope="col">Occurrences per 10,000 Han characters</th>
-          <th scope="col">Graph evidence</th></tr></thead>
+          <th scope="col">In graph</th></tr></thead>
         <tbody id="coverage"></tbody>
       </table>
     </div>
     <details>
       <summary>How similarity is calculated</summary>
-      <p>Search counts literal, non-overlapping matches within verse lines. Each context includes
-      the matching line and one line on each side when available. Repeated passages are
-      deduplicated within poems. The calculation masks the phrase, weights surrounding
-      character 1–3-grams by TF-IDF, and averages normalized context vectors within poems.
-      Each matching poem has equal weight in its poet’s vector. Comparison requires at least
-      five matching poems and some surrounding wording to score. Both-script search uses
-      OpenCC to add standard spelling variants of the query and displays the spellings searched.
-      Use exact spelling to check an ambiguous conversion.</p>
+      <ol>
+        <li>Matches are exact and found within single verse lines (split at punctuation),
+          so a phrase broken across two lines is missed.</li>
+        <li>A context is the matching line plus the lines before and after it. An identical
+          context is counted once per poem.</li>
+        <li>The phrase itself is removed. The single characters and two- and three-character
+          sequences around it are weighted by TF-IDF, so wording common to most contexts in
+          the search counts for less.</li>
+        <li>Contexts are averaged within each poem, and each matching poem counts equally
+          toward its poet’s profile.</li>
+        <li>Each pair of poets is scored by the cosine similarity of their profiles. A poet
+          needs at least five matching poems to be scored.</li>
+        <li>With “Simplified and traditional”, OpenCC adds the standard conversions of the
+          query. The spellings searched are listed above the results. Use exact spelling if
+          a conversion looks wrong.</li>
+      </ol>
     </details>
   </div>
 </main>
@@ -176,7 +190,7 @@
       edgeElements.forEach((line, i) => line.classList.toggle("selected", i === Number(index)));
       details.replaceChildren();
       element("h2", details, "Compare passages");
-      element("p", details, `Contextual wording similarity · ${edge.score.toFixed(3)}`);
+      element("p", details, `Similarity score · ${edge.score.toFixed(3)}`);
       showPassages(poets.get(edge.left), pattern);
       showPassages(poets.get(edge.right), pattern);
     }
@@ -184,8 +198,8 @@
     const hint = data.edges.length ? "Hover over an edge to see its score." : "No links to inspect.";
     preview.textContent = hint;
     summary.textContent = data.pairCount
-      ? `Across ${data.pairCount} comparable pairs · median ${data.medianScore.toFixed(3)} · highest ${data.maxScore.toFixed(3)}`
-      : "Too few comparable poets to calculate pair scores.";
+      ? `All ${data.pairCount} scored pairs · median ${data.medianScore.toFixed(3)} · highest ${data.maxScore.toFixed(3)}`
+      : "Fewer than two poets have enough matches to score.";
     pair.onchange = () => selectPair(pair.value);
     for (const [index, edge] of data.edges.entries()) {
       const [x1, y1] = positions.get(edge.left);
@@ -228,15 +242,15 @@
       element("td", row, `${poet.matching} / ${poet.poems}`);
       element("td", row, poet.characters.toLocaleString());
       element("td", row, poet.characters ? (1e4 * poet.occurrences / poet.characters).toFixed(2) : "—");
-      element("td", row, positions.has(poet.id) ? "Comparable" :
-        poet.matching < 5 ? "Fewer than 5 matching poems" : "No surrounding wording");
+      element("td", row, positions.has(poet.id) ? "Yes" :
+        poet.matching < 5 ? "No: fewer than 5 matching poems" : "No: no wording around the phrase");
     }
     graph.hidden = !data.nodes.length;
     graph.style.display = data.nodes.length ? "" : "none";
     if (data.edges.length) selectPair(0);
     else element("p", details, "Select a poet in the coverage table to inspect available passages.");
-    status.textContent = `「${data.phrase}」 · ${data.nodes.length} of ${data.poets.length} poets comparable · ` +
-      (data.edges.length ? `${data.edges.length} links` : "No positive links available");
+    status.textContent = `「${data.phrase}」 · ${data.nodes.length} of ${data.poets.length} poets in graph · ` +
+      (data.edges.length ? `${data.edges.length} links` : "no links");
     if (data.spellings.length > 1) {
       status.textContent += ` · Spellings searched: ${data.spellings.join(" / ")}`;
     }

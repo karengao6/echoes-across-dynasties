@@ -14,92 +14,138 @@
   td {{ text-align: right; font-variant-numeric: tabular-nums; }}
   dt {{ font-weight: 600; }}
   dd {{ margin: 0 0 .75rem; }}
+  figure {{ margin: 1rem 0; }}
+  figure img {{ display: block; max-width: 100%; height: auto; border: 1px solid #d6dde2; }}
+  figcaption {{ font-size: .9rem; color: #5a6670; margin-top: .35rem; }}
 </style>
 <main>
   <nav aria-label="Project pages"><a href="{plot_href}">Poet style</a></nav>
   <h1>Data and methods</h1>
 
   <section>
-    <h2>Corpus and cleaning</h2>
-    <p>{source_selection}</p>
-    <p>Imported {file_count} files from the <code>chinese-poetry</code> dataset at
-      recorded revision <code>{revision}</code>.</p>
-    <ol>
-      <li>Require an author, a title, and a list of text paragraphs. Exclude anonymous
-        attributions, known damage markers, and records without Han characters.</li>
-      <li>Keep the original paragraphs. For duplicate matching, normalize to Unicode NFC
-        and keep only Han characters so whitespace and punctuation variants match.</li>
-      <li>Keep one representative per normalized text when all records name the same poet
-        in the same source collection. Preserve the source records in its provenance.
-        Exclude identical texts with competing attributions.</li>
-      <li>For feature extraction, split the original paragraphs at punctuation and
-        line breaks, then count Han characters in each resulting verse line.</li>
-    </ol>
+    <h2>Source</h2>
+    <p>All of the poets and poems used in my project were taken from the chinese-poetry
+      Github repository: <a href="https://github.com/chinese-poetry/chinese-poetry">https://github.com/chinese-poetry/chinese-poetry</a>,
+      specifically all from the 全唐诗 folder. I use the <code>poet.tang.*.json</code> and
+      <code>poet.song.*.json</code> files for the Tang poems/poets and Song poems/poets
+      respectively.</p>
+    <p>Here is an example of a json object in one of those files:</p>
+    <figure>
+      <img src="/images/screenshot1.png" alt="Example JSON object from a poet.tang or poet.song file">
+    </figure>
+  </section>
+
+  <section>
+    <h2>Data Cleaning</h2>
+    <p>There were many poems that I decided to exclude due to missing information, such as
+      a “poem” with missing text or one that contains unknown characters. Below are some
+      screenshot examples of those cases. I did this because the poem contents are essential
+      to my visualizations and analysis. Including missing text or text that contains unknown
+      characters (the small box filler) would have disturbed the phrase contexts network
+      graph because the point of the graph is to be able to see which poems/poets use a
+      certain phrase in similar ways, but say if 2 poets use a certain phrase and
+      coincidentally a missing character is within the context for both those poems, then
+      the resulting score would not necessarily reflect the true similarity of the ways in which
+      the poets used the same phrase. Instead I believe that score would be inflated.</p>
+    <p>I excluded poems whose author names were unknown (so I matched author fields such as
+      不詳, 無名氏, 佚名, example screenshots shown below) because that is again another
+      essential property for both my visualizations and analysis. For example, the whole
+      point of the PCA plots is to be able to see how based on the measures I used, how
+      similar the poet styles are to each other. So without a name, a data point on the
+      plots would not contribute anything and would instead cause confusion. Surprisingly,
+      there were many cases of unknown author names in the repo. I also excluded poems who
+      were attributed to more than one author because that would also impact each poet’s
+      representation.</p>
+    <p>I removed duplicate poems (ones that for some reason were in the corpus more than
+      once) to make sure those poems did not have a larger impact on the “style” of the
+      poet than other poems.</p>
+    <p>I kept the poems themselves with the punctuation provided in the corpus, but for the
+      analysis portion, I used regex to split the poems into lines based on
+      punctuation/line breaks.</p>
+    <p>More details about poems excluded are shown in the table below the screenshots.</p>
+    <figure>
+      <img src="/images/screenshot2.png" alt="A poem record with empty text">
+      <figcaption>Example of a poem with empty text</figcaption>
+    </figure>
+    <figure>
+      <img src="/images/screenshot3.png" alt="A poem record containing missing-character boxes">
+      <figcaption>Example of a poem with missing characters</figcaption>
+    </figure>
+    <figure>
+      <img src="/images/screenshot4.png" alt="A poem record with an unknown author">
+      <figcaption>Example of poem with unknown author</figcaption>
+    </figure>
     <table>
-      <thead><tr><th scope="col">Cleaning outcome</th><th scope="col">Records</th></tr></thead>
+      <thead><tr><th scope="col">Cleaning outcome</th><th scope="col">Poems</th></tr></thead>
       <tbody>{cleaning_rows}</tbody>
     </table>
-    <p>These rules can miss near-duplicates, spelling variants, unmarked damage, and
-      inconsistent author names. Different editions can also use different punctuation,
-      which affects where the line splitter places boundaries.</p>
   </section>
 
   <section>
-    <h2>How I determined which poets qualify</h2>
-    <p>Each row counts poet identities with at least that many distinct eligible poems after
-      cleaning. An identity is an author name within one source collection. Active form
-      filter: {form}.</p>
+    <h2>Choosing which poets are eligible for visualizations</h2>
+    <p>I tested with the minimum set to be 25, 50, 100, and 200. I believe the more poems
+      per poet the better since that means you have more data per poet to extract their
+      style from. However, as seen with the numbers decreasing quite a bit as I increased
+      the poem count requirement, it was not practical to use a very large number (because
+      I would have ended up with barely any poets left to analyze). I ended up choosing 100
+      poems to be the minimum because I still had over 100 Tang poets and going up to 200
+      seemed like I did not have enough Tang poets to do visualizations and analysis
+      with.</p>
     <table>
-      <thead><tr><th scope="col">Minimum poems</th><th scope="col">Tang</th>
-        <th scope="col">Song</th><th scope="col">Total</th></tr></thead>
+      <thead><tr><th scope="col">Minimum poems</th><th scope="col">Tang poets</th>
+        <th scope="col">Song poets</th><th scope="col">Total</th></tr></thead>
       <tbody>{eligibility_rows}</tbody>
     </table>
-    <p>The PCA fits use every eligible poet, with {cutoff} poems per poet. The viewer
-      opens with {tang} Tang and {song} Song poet identities selected ({sampled_poems}
-      poems in the starting sample). Seed {seed} fixes the ordering used to select the
-      starting poets and each poet’s poems.</p>
-    <p>Equal weight per poet gives every poet the same influence on the fit. Equal
-      weight per dynasty splits the total influence equally between Tang and Song and
-      divides each share among that dynasty’s poets. Each weighting fits separate axes
-      for verse structure and character use. Selecting poets changes which points
-      appear on the plot.</p>
-    <p>Equal poem counts give each profile the same number of works, while total line and
-      character counts can differ. The cutoff favors authors with more surviving works in
-      this corpus. Comparing repeated samples and different cutoffs can show how sensitive
-      the apparent groupings are to those choices.</p>
+    <p>As for which poets and which of their poems are initially displayed in the plots,
+      they were chosen by setting the random seed to 42 to ensure consistency each time I
+      open the page.</p>
   </section>
 
   <section>
-    <h2>Justification for using these 7 features</h2>
-    <p>Line length, poem size, and repetition give a measurable baseline for verse
-      structure using the available text. The same rules apply to both collections.</p>
-    <dl>{feature_rows}</dl>
-    <p>For repeated characters and lines, the fraction is one minus the number of unique
-      items divided by the total number of items in a poem. These two fractions and line
-      counts are averaged across poems. The line-length summaries pool the sampled lines.</p>
-    <p>PCA centers and scales each varying feature across poets and drops constant features.
-      Each component combines features by weight, and the chart labels each axis with the
-      share of variance it explains. Related features can reinforce the same underlying
-      signal, such as preference for a particular line length.</p>
-    <p>These features can reflect a poet’s mix of forms as well as their writing habits.
-      They omit character identity, syntax, rhyme, and themes. A tight group in the
-      chart is a starting point for comparing verse structure and reading the poems.</p>
+    <h2>PCA (more generally)</h2>
+    <p>I created 2 Principal Component Analysis (PCA) plots: one based on verse structure
+      and one based on character use, and will describe them each in more detail below. PCA
+      takes the top k eigenvectors from the original dimension and those eigenvectors form
+      the new lower dimension. The original data gets projected onto those k principal
+      components (PCs). The ranking of the PCs is determined by the eigenvalue associated
+      with the eigenvector, so PC1 has the largest eigenvalue, which also means that PC1
+      captures the most variance in the data. And in order to actually display it on the
+      screen, I have only 2 PCs selected at a time but allow you to change between which 2
+      PCs are the axes. The reason why I chose PCA for this data visualization is because I
+      think it shows groupings clearly while also letting me determine the measures used to
+      determine the representation for each poet. In contrast, a method such as k-means
+      clustering would have been less helpful here because although k-means clustering also
+      separates data points and lets you see visually different groups/clusters of poets,
+      any resulting clustering would not provide much value to me since I would not be able to
+      see what factors contributed to that clustering, unlike these PCA plots.</p>
   </section>
 
   <section>
-    <h2>Character use</h2>
-    <p>The Character use view counts individual Han characters from the same sampled
-      poems. Each count is divided by the poet’s total sampled Han characters and
-      expressed per 1,000. The shared vocabulary keeps characters found in at least
-      20% of eligible poets, rounded up, with a minimum of two poets. Both weightings
-      use this same vocabulary.</p>
-    <p>PCA centers the rates for each character across poets. It preserves their original
-      scale so that differences of the same size in usage rate count equally before
-      projection. Loadings show which characters pull scores up or down on each
-      selected axis.</p>
-    <p>Shared characters can reflect diction, imagery, or subject matter. This view
-      counts single characters and ignores word boundaries and character order. Its PCs
-      are fitted separately from the verse-structure PCs.</p>
+    <h2>Verse structure PCA</h2>
+    <p>I chose 7 different measures to represent each poet:</p>
+    <ol>
+      <li>fraction of lines that are 5 characters long</li>
+      <li>fraction of lines that are 7 characters long</li>
+      <li>mean line length</li>
+      <li>standard deviation of line length</li>
+      <li>mean lines per poem</li>
+      <li>fraction of characters that are repeats</li>
+      <li>fraction of lines that are repeated</li>
+    </ol>
+    <p>I chose these because they can be easily determined from every poem/statistics
+      across poems and I think in combination describe the poem’s structure decently.</p>
+    <p>Then each poet is represented by these 7 measures standardized (so the average
+      poet’s measure is 0 for all 7 of them). Each PC ends up being some weighted
+      combination of each of these measures.</p>
+  </section>
+
+  <section>
+    <h2>Character use PCA</h2>
+    <p>This PCA plot uses every character that is used by at least 20% of the eligible
+      poets and turns it into a rate of how frequently each poet used it per 1000
+      characters they used. The reason for turning it into a rate is because the number of
+      total characters each poet uses would be different, so this is a way to standardize
+      it. Then, each PC is some weighted combination of all the character rates.</p>
   </section>
 </main>
 </html>
