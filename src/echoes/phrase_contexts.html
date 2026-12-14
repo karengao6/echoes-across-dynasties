@@ -61,11 +61,6 @@
     </select></label>
     <button type="submit">Search</button>
   </form>
-  <p id="examples">Try
-    <button type="button" lang="zh-Hant">春風</button> spring wind,
-    <button type="button" lang="zh-Hant">明月</button> bright moon, or
-    <button type="button" lang="zh-Hant">白雲</button> white clouds.
-  </p>
   <p id="status" role="status"></p>
   <div id="results" hidden>
     <div class="layout">
@@ -101,7 +96,6 @@
   const pair = document.querySelector("#pair");
   const preview = document.querySelector("#edge-preview");
   const summary = document.querySelector("#score-summary");
-  const examples = [...document.querySelectorAll("#examples button")];
   const details = document.querySelector("#details");
   const coverage = document.querySelector("#coverage");
   const submit = form.querySelector("button");
@@ -237,19 +231,11 @@
     results.hidden = false;
   }
 
-  for (const example of examples) {
-    example.onclick = () => {
-      form.elements.q.value = example.textContent.trim();
-      form.requestSubmit();
-    };
-  }
-
   form.addEventListener("submit", async event => {
     event.preventDefault();
     if (submit.disabled) return;
     const parameters = new URLSearchParams(new FormData(form));
     submit.disabled = true;
-    examples.forEach(example => { example.disabled = true; });
     results.hidden = true;
     status.textContent = "Searching the corpus…";
     try {
@@ -261,7 +247,6 @@
       status.textContent = error.message;
     } finally {
       submit.disabled = false;
-      examples.forEach(example => { example.disabled = false; });
     }
   });
 </script>
