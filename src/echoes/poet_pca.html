@@ -118,10 +118,6 @@
   </div>
   <section id="character-loadings" aria-labelledby="loadings-heading" hidden>
     <h2 id="loadings-heading">Characters with the largest weights</h2>
-    <p>A poet who uses a positive-weight character more often than average moves
-      toward the positive end of that axis. Negative-weight characters pull the other
-      way. A poet’s score adds up every character in the vocabulary, not only those
-      listed here.</p>
     <div id="loading-tables" class="loadings"></div>
   </section>
   <noscript>Enable JavaScript to switch axes and inspect poets.</noscript>
@@ -357,8 +353,8 @@
     plot.setAttribute('aria-label', `${representation.selectedOptions[0].textContent} PCA, `
       + `${axisName(xAxis)} vs ${axisName(yAxis)}`);
     if (updateDetails) detail.textContent = selectedPoets.size
-      ? 'Hover over or select a point to see the poet and their scores.'
-      : 'Search for poets and tick them to show them on the plot.';
+      ? ''
+      :'Search for poets and tick them to show them on the plot.';
     if (updateDetails && loadings) {
       showLoadings(xAxis, loadings[xAxis]);
       showLoadings(yAxis, loadings[yAxis]);

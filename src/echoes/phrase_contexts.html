@@ -4,32 +4,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Phrase contexts · Echoes Across Dynasties</title>
 <style>
-  body { margin: 0; color: #242b30;
-    background: #faf9f5; font: 1rem/1.5 system-ui, sans-serif; }
-  main { max-width: 72rem; margin: auto; padding: 2rem 1rem; }
-  h1, h2 { font-family: Georgia, serif; }
-  a { color: #245476; }
+  body { font: 1rem/1.5 system-ui, sans-serif; color: #242b32; margin: 0; }
+  main { max-width: 70rem; padding: 2rem 1rem; margin: auto; }
+  a { color: #136276; }
   form { display: flex; align-items: end; flex-wrap: wrap; gap: 1rem; }
   label { display: grid; gap: .2rem; }
   input, select, button { font: inherit; }
-  input, select, form button { padding: .35rem .6rem; }
+  input, select, form button { padding: .3rem .5rem; }
+  input, select { border: 1px solid #64707a; border-radius: .25rem; }
   button { cursor: pointer; }
   .layout { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; }
-  .panel { padding: 1rem; background: white; border: 1px solid #d6d9d7; min-width: 0; }
-  .tang { fill: #94601d; color: #805115; }
-  .song { fill: #226e75; color: #226e75; }
-  svg { display: block; width: 100%; height: auto; }
-  svg text { font-size: 15px; paint-order: stroke; stroke: white; stroke-width: 4px; }
+  .panel { padding: 1rem; background: white; border: 1px solid #d6dde2; border-radius: .25rem; min-width: 0; }
+  .tang { fill: #9a4218; color: #9a4218; }
+  .song { fill: #136276; color: #136276; }
+  svg { display: block; width: 100%; height: auto; background: #f8fafb; }
+  svg text { font: 15px system-ui, sans-serif; fill: #242b32; paint-order: stroke; stroke: #f8fafb; stroke-width: 4px; }
   svg g { cursor: pointer; }
-  .edge-line { stroke: #a6b5b5; pointer-events: none; }
+  .edge-line { stroke: #a9b6bf; pointer-events: none; }
   .edge:hover .edge-line, .edge.selected .edge-line {
-    stroke: #18262d;
+    stroke: #242b32;
   }
   #edge-preview { min-height: 1.5em; }
   .scroll { overflow: auto; }
   table { width: 100%; border-collapse: collapse; }
-  th, td { padding: .35rem .5rem; border-bottom: 1px solid #ddd; text-align: left; }
-  blockquote { margin: .25rem 0 1rem; padding-left: .75rem; border-left: 2px solid #ccc; }
+  thead { background: #f8fafb; }
+  th, td { padding: .45rem .5rem; border-bottom: 1px solid #d6dde2; text-align: left; }
+  td { font-variant-numeric: tabular-nums; }
+  blockquote { margin: .25rem 0 1rem; padding-left: .75rem; border-left: 2px solid #d6dde2; }
   mark { background: #f6df9b; }
   @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
 </style>
@@ -65,11 +66,11 @@
   <div id="results" hidden>
     <div class="layout">
       <section class="panel" aria-labelledby="graph-title">
-        <h2 id="graph-title">Poets linked by context</h2>
+        <h2 id="graph-title">Poets connected by phrase context</h2>
         <div><span class="tang">● Tang collection</span> · <span class="song">● Song collection</span></div>
         <p id="edge-preview"></p>
         <svg id="graph" viewBox="0 0 640 590" role="group" aria-label="Poet similarity network"></svg>
-        <label>Compare a linked pair <select id="pair"></select></label>
+        <label>Compare a connected pair of poets<select id="pair"></select></label>
         <p id="score-summary"></p>
       </section>
       <section class="panel" id="details" aria-label="Selected passages" aria-live="polite"></section>
@@ -222,7 +223,7 @@
     graph.hidden = !data.nodes.length;
     graph.style.display = data.nodes.length ? "" : "none";
     if (data.edges.length) selectPair(0);
-    else element("p", details, "Select a poet in the coverage table to inspect available passages.");
+    else element("p", details, "Click on a poet in the matching poets table to see their poems.");
     status.textContent = `「${data.phrase}」 · ${data.nodes.length} of ${data.poets.length} poets in graph · ` +
       (data.edges.length ? `${data.edges.length} links` : "no links");
     if (data.spellings.length > 1) {
